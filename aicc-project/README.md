@@ -1,56 +1,68 @@
-# AICC - AI 실시간 상담 시스템
+# 🏦 AICC - AI 은행 실시간 상담 시스템
 
-OpenAI의 STT/TTS와 RAG를 결합한 실시간 음성 상담 시스템입니다.
+OpenAI Realtime API와 RAG를 결합한 은행 도메인 특화 실시간 음성 상담 시스템입니다.
 
 ## 주요 기능
 
-- 🎤 **실시간 음성 인식** - OpenAI Whisper 기반 STT
-- 🔊 **자연스러운 음성 합성** - OpenAI TTS
-- 📚 **RAG 기반 지식 검색** - ChromaDB를 활용한 문서 검색
-- 🤖 **LangGraph Orchestration** - 복잡한 워크플로우 관리
-- 💬 **WebSocket 실시간 통신** - 지연 없는 양방향 통신
+- 🎙️ **실시간 음성 대화** - OpenAI Realtime API 기반 자연스러운 대화
+- 🤖 **은행 상담사 AI** - 예금, 대출, 카드 등 은행 업무 전문 상담
+- 📚 **RAG 기반 지식 검색** - ChromaDB를 활용한 정확한 정보 제공
+- 🔄 **자동 턴 감지** - 버튼 없이 자연스러운 대화 흐름
+- 📄 **문서 관리** - 웹 UI를 통한 지식 베이스 관리
+- ⚡ **Function Calling** - 필요시 자동으로 지식 베이스 검색
 
 ## 시스템 아키텍처
 
 ```
 ┌─────────────────────────────────────────────────┐
-│                  Frontend (React)                │
-│              WebSocket + Web Audio               │
+│          Frontend (React + Vite)                 │
+│    WebSocket + Web Audio API (24kHz PCM16)      │
 └────────────────┬────────────────────────────────┘
                  │
 ┌────────────────▼────────────────────────────────┐
-│           Backend (FastAPI)                      │
+│         Backend (FastAPI) - Proxy               │
 │  ┌────────────────────────────────────────────┐ │
-│  │  STT Service (OpenAI Whisper)              │ │
-│  └───────────┬────────────────────────────────┘ │
-│              │                                   │
-│  ┌───────────▼────────────────────────────────┐ │
-│  │  LangGraph Agent                           │ │
-│  │  - RAG Service (ChromaDB + OpenAI)         │ │
-│  │  - LLM (GPT-4)                             │ │
-│  └───────────┬────────────────────────────────┘ │
-│              │                                   │
-│  ┌───────────▼────────────────────────────────┐ │
-│  │  TTS Service (OpenAI TTS)                  │ │
+│  │  WebSocket Proxy                           │ │
+│  │  - Client ↔ OpenAI Realtime API           │ │
+│  │  - Function Call Handler                   │ │
+│  └────────────┬───────────────────────────────┘ │
+│               │                                  │
+│  ┌────────────▼───────────────────────────────┐ │
+│  │  RAG Service (Function Calling)            │ │
+│  │  - ChromaDB Vector Store                   │ │
+│  │  - OpenAI Embeddings                       │ │
+│  │  - Document Retrieval                      │ │
 │  └────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
+                 │
+┌────────────────▼────────────────────────────────┐
+│        OpenAI Realtime API                       │
+│  - STT (Whisper) + TTS + LLM (GPT-4o)          │
+│  - Server VAD (Voice Activity Detection)        │
+│  - Streaming Audio Processing                   │
 └─────────────────────────────────────────────────┘
 ```
 
-## 기술 스택
+## 핵심 기술
 
 ### Backend
 - **Framework**: FastAPI
-- **LLM Orchestration**: LangGraph
+- **Realtime API**: OpenAI GPT-4o Realtime API
 - **Vector DB**: ChromaDB
-- **STT**: OpenAI Whisper
-- **TTS**: OpenAI TTS
-- **LLM**: GPT-4
+- **RAG**: LangChain + OpenAI Embeddings
+- **WebSocket**: websockets library
 
 ### Frontend
-- **Framework**: React
+- **Framework**: React 18
 - **Build Tool**: Vite
-- **Communication**: WebSocket API
-- **Audio**: Web Audio API
+- **Audio Processing**: Web Audio API (24kHz, PCM16)
+- **Real-time Communication**: Native WebSocket
+
+### AI Models
+- **LLM**: GPT-4o Realtime Preview
+- **STT**: Whisper (integrated)
+- **TTS**: OpenAI TTS (integrated)
+- **Embeddings**: text-embedding-3-small
 
 ## 프로젝트 구조
 
@@ -59,32 +71,40 @@ aicc-project/
 ├── backend/
 │   ├── app/
 │   │   ├── api/
-│   │   │   ├── websocket.py      # WebSocket 핸들러
-│   │   │   └── routes.py         # REST API 라우트
+│   │   │   ├── realtime_websocket.py    # Realtime API 프록시
+│   │   │   ├── websocket.py             # 기존 방식 (백업)
+│   │   │   └── routes.py                # REST API
 │   │   ├── services/
-│   │   │   ├── stt_service.py    # 음성 인식
-│   │   │   ├── tts_service.py    # 음성 합성
-│   │   │   └── rag_service.py    # RAG 검색
-│   │   ├── langgraph/
-│   │   │   ├── graph.py          # 워크플로우 정의
-│   │   │   ├── nodes.py          # 노드 구현
-│   │   │   └── state.py          # 상태 관리
-│   │   ├── models/               # 데이터 모델
-│   │   └── config.py             # 설정
+│   │   │   ├── rag_service.py           # RAG 검색 서비스
+│   │   │   ├── stt_service.py           # STT 서비스 (백업)
+│   │   │   └── tts_service.py           # TTS 서비스 (백업)
+│   │   ├── langgraph/                   # LangGraph (선택적 사용)
+│   │   ├── models/
+│   │   └── config.py                    # 환경 설정
+│   ├── scripts/
+│   │   └── load_documents.py            # 문서 로딩 스크립트
 │   ├── requirements.txt
+│   ├── .env                             # 환경 변수
 │   └── main.py
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   └── VoiceConsultation.jsx
-│   │   ├── services/
-│   │   │   └── websocket.js
+│   │   │   ├── RealtimeVoiceConsultation.jsx  # 음성 상담 UI
+│   │   │   ├── DocumentManager.jsx            # 문서 관리 UI
+│   │   │   └── *.css
 │   │   ├── App.jsx
 │   │   └── main.jsx
-│   └── package.json
+│   ├── package.json
+│   └── vite.config.js
 ├── data/
-│   └── documents/                # 상담 지식 베이스
+│   ├── documents/                       # 은행 지식 베이스
+│   │   ├── 예금상품안내.txt
+│   │   ├── 대출상품안내.txt
+│   │   ├── 카드상품안내.txt
+│   │   └── 계좌및서비스안내.txt
+│   └── chroma/                          # ChromaDB 데이터
 ├── .env.example
+├── .gitignore
 └── README.md
 ```
 
@@ -93,15 +113,17 @@ aicc-project/
 ### 1. 환경 설정
 
 ```bash
-# 레포지토리 클론 (또는 프로젝트 폴더로 이동)
+# 프로젝트 디렉토리로 이동
 cd aicc-project
 
 # 환경 변수 설정
-cp .env.example .env
-# .env 파일을 열어서 OPENAI_API_KEY를 설정하세요
+cp .env.example backend/.env
+
+# .env 파일 편집하여 OpenAI API 키 입력
+# OPENAI_API_KEY=your_api_key_here
 ```
 
-### 2. 백엔드 설정
+### 2. 백엔드 설정 및 실행
 
 ```bash
 cd backend
@@ -116,13 +138,16 @@ source venv/bin/activate  # Mac/Linux
 # 의존성 설치
 pip install -r requirements.txt
 
+# 은행 문서를 벡터 DB에 로드
+python scripts/load_documents.py
+
 # 서버 실행
 python main.py
 ```
 
 백엔드 서버가 `http://localhost:8000`에서 실행됩니다.
 
-### 3. 프론트엔드 설정
+### 3. 프론트엔드 설정 및 실행
 
 ```bash
 cd frontend
@@ -138,116 +163,132 @@ npm run dev
 
 ## 사용 방법
 
-### 1. 문서 업로드 (선택사항)
+### 실시간 음성 상담
 
-상담에 사용할 지식 베이스를 업로드합니다:
+1. **브라우저 접속**: `http://localhost:3000`
+2. **세션 시작**: "🎙️ 세션 시작" 버튼 클릭
+3. **마이크 권한 허용**: 브라우저에서 요청 시 허용
+4. **자유롭게 대화**: 버튼 없이 말하면 자동으로 AI가 응답
+5. **세션 종료**: "⏹️ 세션 종료" 버튼 클릭
 
-```bash
-# API를 통한 문서 업로드
-curl -X POST "http://localhost:8000/api/documents/upload" \
-  -F "file=@your_document.txt"
-```
-
-또는 브라우저에서 `http://localhost:8000/docs`의 Swagger UI를 통해 업로드할 수 있습니다.
-
-### 2. 실시간 상담 시작
-
-1. 브라우저에서 `http://localhost:3000` 접속
-2. "녹음" 버튼 클릭 (마이크 권한 허용 필요)
-3. 질문 말하기
-4. "중지" 버튼 클릭
-5. AI의 음성 응답 청취
-
-### 3. 워크플로우
+### 대화 예시
 
 ```
-사용자 음성 입력
-    ↓
-OpenAI Whisper (STT)
-    ↓
-텍스트 추출
-    ↓
-LangGraph Agent
-    ├─→ RAG 검색 (ChromaDB)
-    └─→ LLM 응답 생성 (GPT-4)
-    ↓
-응답 텍스트
-    ↓
-OpenAI TTS
-    ↓
-음성 출력
+👤 "안녕하세요, 정기예금 금리가 어떻게 되나요?"
+🤖 [AI가 search_knowledge_base 함수 호출]
+🤖 "안녕하세요! 현재 AICC 정기예금 금리는 12개월 기준 연 3.30%,
+    24개월 연 3.50%, 36개월 연 3.60%입니다.
+    급여이체 고객은 연 0.3%p 우대금리가 추가됩니다."
+
+👤 "신용대출은 어떤 조건이 필요한가요?"
+🤖 [AI가 search_knowledge_base 함수 호출]
+🤖 "신용대출은 재직 중인 급여소득자가 대상이며,
+    최대 1억원까지 가능합니다. 신용등급에 따라
+    금리는 연 4.50%~9.50% 범위이며,
+    재직증명서와 소득증빙서류가 필요합니다."
 ```
+
+### 문서 관리
+
+1. **문서 관리 탭** 클릭
+2. **📄 문서 업로드** 버튼으로 새 문서 추가
+3. 지원 형식: `.txt`, `.pdf`, `.docx`
+4. 업로드된 문서는 자동으로 벡터화되어 RAG에 활용
+
+## 시스템 특징
+
+### 1. 자연스러운 대화 흐름
+- **Server VAD**: 사용자가 말을 멈추면 자동으로 AI가 응답
+- **연속 대화**: 버튼 없이 대화 계속 가능
+- **낮은 지연**: 평균 500ms~1초 응답 시간
+
+### 2. 은행 도메인 특화
+- **전문 페르소나**: 정중하고 전문적인 은행 상담사 톤
+- **정확한 정보**: RAG를 통한 실시간 정보 검색
+- **개인정보 보호**: 민감 정보 요청 금지
+
+### 3. Function Calling
+- **자동 검색**: 금리, 조건 등 구체적 정보 필요 시 자동 검색
+- **컨텍스트 제공**: 검색 결과를 바탕으로 정확한 답변
+- **투명성**: 검색 과정이 로그에 기록
 
 ## API 엔드포인트
 
 ### WebSocket
-- `ws://localhost:8000/ws/conversation` - 실시간 음성 상담
+- `ws://localhost:8000/ws/realtime` - OpenAI Realtime API 프록시
 
 ### REST API
 - `GET /` - Health check
-- `POST /api/query` - 텍스트 기반 쿼리
+- `GET /health` - 상세 상태 확인
 - `POST /api/documents/upload` - 문서 업로드
 - `GET /api/documents` - 문서 목록 조회
 - `DELETE /api/documents/{document_id}` - 문서 삭제
 
-Swagger UI: `http://localhost:8000/docs`
+### Swagger UI
+`http://localhost:8000/docs` - API 문서 및 테스트
 
 ## 설정 옵션
 
-`.env` 파일에서 다음 옵션을 설정할 수 있습니다:
+`.env` 파일에서 다음을 설정할 수 있습니다:
 
 ```env
-# LLM 모델 선택
-OPENAI_MODEL=gpt-4  # 또는 gpt-3.5-turbo
+# OpenAI API
+OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_MODEL=gpt-4
 
 # TTS 음성 선택
 TTS_VOICE=alloy  # alloy, echo, fable, onyx, nova, shimmer
 
-# Vector DB 선택
-VECTOR_DB_TYPE=chromadb  # chromadb, pinecone, qdrant
+# Vector DB
+VECTOR_DB_TYPE=chromadb
+CHROMA_PERSIST_DIR=./data/chroma
 
-# 임베딩 모델
-EMBEDDING_MODEL=text-embedding-3-small  # 또는 text-embedding-3-large
+# 임베딩
+EMBEDDING_MODEL=text-embedding-3-small
+
+# 서버
+HOST=0.0.0.0
+PORT=8000
+DEBUG=True
 ```
 
-## 개발 로드맵
+## 기술적 세부사항
 
-### Phase 1: 기본 기능 ✅
-- [x] 프로젝트 구조 생성
-- [x] STT/TTS 통합
-- [x] RAG 시스템 구축
-- [x] LangGraph 워크플로우
-- [x] 프론트엔드 UI
+### 오디오 처리
+- **샘플레이트**: 24kHz
+- **포맷**: PCM16 (16-bit Linear PCM)
+- **채널**: Mono (1채널)
+- **전송**: Base64 인코딩
 
-### Phase 2: 고급 기능 (예정)
-- [ ] 실시간 스트리밍 STT/TTS
-- [ ] 대화 히스토리 관리
-- [ ] 다중 언어 지원
-- [ ] 감정 분석 통합
+### VAD (Voice Activity Detection)
+- **타입**: Server-side VAD
+- **Threshold**: 0.5
+- **Silence Duration**: 500ms
+- **Prefix Padding**: 300ms
 
-### Phase 3: 최적화 (예정)
-- [ ] 지연 시간 최적화
-- [ ] 캐싱 전략
-- [ ] 부하 테스트
-- [ ] 프로덕션 배포
+### RAG 설정
+- **Chunk Size**: 1000자
+- **Chunk Overlap**: 200자
+- **Top-K**: 3개 문서
+- **Embedding Dimension**: 1536
 
-## 문제 해결
+## 지식 베이스
 
-### 마이크 권한 오류
-브라우저 설정에서 마이크 접근 권한을 허용해주세요.
+기본 제공 은행 문서:
 
-### WebSocket 연결 실패
-- 백엔드 서버가 실행 중인지 확인
-- 방화벽 설정 확인
+1. **예금상품안내** (1,210자)
+   - 정기예금, 자유적금, 정기적금
+   - 금리, 우대조건, 필요 서류
 
-### OpenAI API 오류
-- `.env` 파일의 `OPENAI_API_KEY`가 올바른지 확인
-- API 사용 한도 확인
+2. **대출상품안내** (1,726자)
+   - 신용대출, 주택담보대출, 전세자금대출
+   - 금리, 한도, 필요 서류
 
-## 라이선스
+3. **카드상품안내** (1,857자)
+   - 신용카드, 체크카드, 법인카드
+   - 혜택, 연회비, 발급 조건
 
-MIT License
+4. **계좌및서비스안내** (2,217자)
+   - 입출금 통장, 수수료, 인터넷뱅킹
+   - 외환, 안전거래, 고객센터
 
-## 기여
-
-이슈 및 풀 리퀘스트를 환영합니다!
