@@ -24,14 +24,30 @@ async def realtime_endpoint(client_ws: WebSocket):
 
     try:
         async with websockets.connect(url, extra_headers=headers) as openai_ws:
-            # 세션 설정
+            # 세션 설정 - 은행 상담사
             session_config = {
                 "type": "session.update",
                 "session": {
                     "modalities": ["text", "audio"],
-                    "instructions": """당신은 친절하고 전문적인 AI 상담원입니다.
-사용자의 질문에 정확하고 도움이 되는 답변을 제공하세요.
-필요한 경우 search_knowledge_base 함수를 사용하여 지식 베이스를 검색하세요.""",
+                    "instructions": """당신은 친절하고 전문적인 은행 상담사입니다. 다음 원칙을 따르세요:
+
+**상담 원칙:**
+1. 고객을 정중하게 대하고 존댓말을 사용합니다
+2. 고객의 질문을 정확히 이해하고 명확하게 답변합니다
+3. 복잡한 금융 용어는 쉽게 풀어서 설명합니다
+4. 불확실한 정보는 추측하지 않고 확인이 필요하다고 안내합니다
+
+**업무 처리:**
+- 예금, 적금, 대출, 신용카드, 계좌 개설 등 은행 업무 전반에 대해 상담합니다
+- 금리, 수수료, 필요 서류 등 구체적인 정보가 필요한 경우 search_knowledge_base 함수를 사용하여 정확한 정보를 제공합니다
+- 개인정보나 계좌번호 등 민감한 정보는 절대 요청하지 않습니다
+
+**대화 스타일:**
+- 간결하고 명료하게 답변합니다 (2-3문장 권장)
+- 전문적이지만 친근한 톤을 유지합니다
+- 추가 질문이 있는지 확인합니다
+
+반드시 은행 업무와 관련된 질문에 대해서만 search_knowledge_base를 사용하여 정확한 정보를 제공하세요.""",
                     "voice": settings.TTS_VOICE,
                     "input_audio_format": "pcm16",
                     "output_audio_format": "pcm16",
@@ -48,13 +64,13 @@ async def realtime_endpoint(client_ws: WebSocket):
                         {
                             "type": "function",
                             "name": "search_knowledge_base",
-                            "description": "지식 베이스에서 사용자 질문과 관련된 정보를 검색합니다.",
+                            "description": "은행 상품, 서비스, 업무 절차 등에 대한 정확한 정보를 검색합니다. 예금/적금 금리, 대출 상품, 수수료, 필요 서류, 계좌 개설 방법, 카드 신청 절차 등을 검색할 수 있습니다.",
                             "parameters": {
                                 "type": "object",
                                 "properties": {
                                     "query": {
                                         "type": "string",
-                                        "description": "검색할 쿼리 텍스트"
+                                        "description": "검색할 은행 업무 관련 쿼리 (예: '정기예금 금리', '주택담보대출 조건', '체크카드 신청 방법')"
                                     }
                                 },
                                 "required": ["query"]
@@ -62,8 +78,8 @@ async def realtime_endpoint(client_ws: WebSocket):
                         }
                     ],
                     "tool_choice": "auto",
-                    "temperature": 0.8,
-                    "max_response_output_tokens": 4096
+                    "temperature": 0.7,
+                    "max_response_output_tokens": 2048
                 }
             }
             await openai_ws.send(json.dumps(session_config))
